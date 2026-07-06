@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Honorários</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FFFFFF;
+    --paper-alt:#F5F4F1;
+    --card:#FFFFFF;
+    --ink:#232A2E;
+    --ink-soft:#6B6F6D;
+    --accent:#E8720C;
+    --accent-dark:#B85B09;
+    --line:#E3E0D8;
+    --line-strong:#CFC9BC;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px;}
+
+  .dossier-head{
+    border:1.5px solid var(--ink);
+    background:var(--card);
+    padding:22px 26px 18px;
+    position:relative;
+    margin-bottom:0;
+  }
+  .dossier-head::after{
+    content:"";
+    position:absolute;top:0;left:0;right:0;bottom:0;
+    pointer-events:none;border:1px solid var(--line);margin:6px;
+  }
+  h1{
+    font-family:'Fraunces',serif;font-weight:600;
+    font-size:clamp(26px,4vw,36px);margin:0 0 6px;
+    line-height:1.05;letter-spacing:-.01em;
+  }
+  .sub{font-size:14.5px;color:var(--ink-soft);max-width:58ch;line-height:1.5;}
+
+  .panel{
+    border:1.5px solid var(--ink);border-top:none;
+    background:var(--card);padding:26px;
+  }
+
+  .field{margin-bottom:16px;}
+  label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;color:var(--ink);}
+  .hint{font-size:11.5px;color:var(--ink-soft);margin-top:3px;}
+  input[type=number]{
+    width:100%;padding:10px 12px;
+    border:1px solid var(--line-strong);background:#fff;
+    font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--ink);
+    border-radius:2px;
+  }
+  input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr;}}
+
+  button.primary{
+    background:var(--accent);color:#fff;border:none;
+    padding:13px 22px;font-family:'IBM Plex Mono',monospace;font-size:13px;
+    letter-spacing:.05em;text-transform:uppercase;cursor:pointer;
+    border-radius:2px;transition:background .15s ease;
+  }
+  button.primary:hover{background:var(--accent-dark);}
+
+  .result{
+    margin-top:22px;border:1px dashed var(--line-strong);
+    padding:20px;background:var(--paper-alt);
+  }
+  .result-big{
+    font-family:'Fraunces',serif;font-size:44px;font-weight:700;
+    color:var(--accent-dark);line-height:1;margin-bottom:4px;
+  }
+  .result-label{font-size:12px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;letter-spacing:.03em;}
+  .breakdown{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;}
+  .b-row{
+    display:flex;justify-content:space-between;font-size:13px;padding:5px 0;
+    font-family:'IBM Plex Mono',monospace;border-bottom:1px dotted var(--line);
+  }
+  .b-row span:last-child{font-weight:600;}
+  .footer-note{font-size:11px;color:var(--ink-soft);margin-top:18px;font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="dossier-head">
+    <h1>Simulador de Honorários Psicólogos</h1>
+    <p class="sub">Grupo Psicologia INVESTIGAÇÃO</p>
+  </div>
+
+  <div class="panel">
+    <div class="grid2">
+      <div class="field">
+        <label>Despesas fixas mensais (€)</label>
+        <input type="number" id="s_despesas" value="250" min="0">
+        <div class="hint">Renda de gabinete, seguros, contabilidade, materiais.</div>
+      </div>
+      <div class="field">
+        <label>Rendimento líquido mensal desejado (€)</label>
+        <input type="number" id="s_rendimento" value="1400" min="0">
+      </div>
+      <div class="field">
+        <label>Sessões por semana</label>
+        <input type="number" id="s_sessoes" value="18" min="1">
+      </div>
+      <div class="field">
+        <label>Semanas de trabalho por ano</label>
+        <input type="number" id="s_semanas" value="44" min="1" max="52">
+        <div class="hint">Descontando férias e feriados.</div>
+      </div>
+      <div class="field">
+        <label>Taxa aprox. impostos + Seg. Social (%)</label>
+        <input type="number" id="s_taxa" value="25" min="0" max="80">
+        <div class="hint">Regime simplificado costuma rondar 20–30%.</div>
+      </div>
+    </div>
+    <button class="primary" onclick="calcular()">Calcular valor por sessão</button>
+
+    <div class="result" id="simResult" style="display:none;">
+      <div class="result-label">VALOR SUGERIDO POR SESSÃO</div>
+      <div class="result-big" id="r_valor">—</div>
+      <div class="breakdown">
+        <div class="b-row"><span>Receita anual necessária</span><span id="r_receita">—</span></div>
+        <div class="b-row"><span>Sessões por ano</span><span id="r_nsessoes">—</span></div>
+        <div class="b-row"><span>Rendimento líquido anual desejado</span><span id="r_liquido">—</span></div>
+        <div class="b-row"><span>Despesas anuais</span><span id="r_despesas">—</span></div>
+      </div>
+    </div>
+    <div class="footer-note">Estimativa indicativa — não substitui aconselhamento de um contabilista certificado.</div>
+  </div>
+
+</div>
+
+<script>
+function eur(n){
+  return n.toLocaleString('pt-PT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+}
+
+function calcular(){
+  const despesasM = parseFloat(document.getElementById('s_despesas').value)||0;
+  const rendimentoM = parseFloat(document.getElementById('s_rendimento').value)||0;
+  const sessoesSemana = parseFloat(document.getElementById('s_sessoes').value)||1;
+  const semanasAno = parseFloat(document.getElementById('s_semanas').value)||44;
+  const taxa = (parseFloat(document.getElementById('s_taxa').value)||0)/100;
+
+  const liquidoAnual = rendimentoM*12;
+  const brutoNecessario = liquidoAnual/(1-taxa);
+  const despesasAnuais = despesasM*12;
+  const receitaTotal = brutoNecessario + despesasAnuais;
+  const nSessoes = sessoesSemana*semanasAno;
+  const valorSessao = receitaTotal/nSessoes;
+
+  document.getElementById('r_valor').textContent = eur(valorSessao);
+  document.getElementById('r_receita').textContent = eur(receitaTotal);
+  document.getElementById('r_nsessoes').textContent = Math.round(nSessoes);
+  document.getElementById('r_liquido').textContent = eur(liquidoAnual);
+  document.getElementById('r_despesas').textContent = eur(despesasAnuais);
+  document.getElementById('simResult').style.display='block';
+}
+</script>
+</body>
+</html>
